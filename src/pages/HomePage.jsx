@@ -32,6 +32,16 @@ function getRecentHistoryItems(history, count = 5) {
   return unique;
 }
 
+// YYYY-MM-DD for `daysAgo` days before today, as TMDB date filters expect
+function isoDaysAgo(daysAgo) {
+  return new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 10);
+}
+
+// TV genres left out of "New Episodes": Kids, News, Reality, Soap, Talk
+const NEW_EPISODES_EXCLUDED_GENRES = "10762,10763,10764,10766,10767";
+
 export default function HomePage({
   trending,
   trendingTV,
@@ -51,6 +61,8 @@ export default function HomePage({
 
   const [recommendedItems, setRecommendedItems] = useState([]);
   const [topRatedItems, setTopRatedItems] = useState([]);
+  const [newMovieItems, setNewMovieItems] = useState([]);
+  const [newEpisodeItems, setNewEpisodeItems] = useState([]);
 
   // Load layout config (order + visibility) once on mount
   const [layout] = useState(() => loadHomeLayout());
@@ -66,8 +78,18 @@ export default function HomePage({
       ...trendingTV.map((i) => ({ ...i, media_type: "tv" })),
       ...recommendedItems,
       ...topRatedItems,
+      ...newMovieItems,
+      ...newEpisodeItems,
     ],
-    [inProgress, trending, trendingTV, recommendedItems, topRatedItems],
+    [
+      inProgress,
+      trending,
+      trendingTV,
+      recommendedItems,
+      topRatedItems,
+      newMovieItems,
+      newEpisodeItems,
+    ],
   );
 
   const { ratingsMap, ageLimitSetting } = useRatings(allItems);
@@ -191,6 +213,50 @@ export default function HomePage({
       })
       .catch((e) => {
         if (e.name !== "AbortError") console.warn("Top rated fetch failed", e);
+      });
+    return () => controller.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [apiKey, offline]);
+
+  // Fetch new releases: movies out digitally/physically (so they can be
+  // watched) in the last 90 days, and recent series with an episode this week
+  useEffect(() => {
+    if (!apiKey || offline) return;
+    const controller = new AbortController();
+    const today = isoDaysAgo(0);
+    Promise.all([
+      tmdbFetch(
+        `/discover/movie?sort_by=popularity.desc&with_release_type=4|5` +
+          `&release_date.gte=${isoDaysAgo(90)}&release_date.lte=${today}` +
+          `&vote_count.gte=10&include_adult=false`,
+        apiKey,
+        { signal: controller.signal },
+      ),
+      tmdbFetch(
+        `/discover/tv?sort_by=popularity.desc` +
+          `&air_date.gte=${isoDaysAgo(7)}&air_date.lte=${today}` +
+          `&first_air_date.gte=${isoDaysAgo(15 * 365)}` +
+          `&without_genres=${NEW_EPISODES_EXCLUDED_GENRES}` +
+          `&vote_count.gte=20&include_adult=false`,
+        apiKey,
+        { signal: controller.signal },
+      ),
+    ])
+      .then(([moviesData, tvData]) => {
+        setNewMovieItems(
+          (moviesData.results || [])
+            .slice(0, 10)
+            .map((i) => ({ ...i, media_type: "movie" })),
+        );
+        setNewEpisodeItems(
+          (tvData.results || [])
+            .slice(0, 10)
+            .map((i) => ({ ...i, media_type: "tv" })),
+        );
+      })
+      .catch((e) => {
+        if (e.name !== "AbortError")
+          console.warn("New releases fetch failed", e);
       });
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -374,6 +440,22 @@ export default function HomePage({
               key="recommended"
               items={filteredRecommendedItems}
               title="Recommended for You"
+              onSelect={onSelect}
+              ratingsMap={enrichedRatingsMap}
+            />
+          );
+        }
+
+        if (id === "newMovies" || id === "newEpisodes") {
+          const items = id === "newMovies" ? newMovieItems : newEpisodeItems;
+          const title = id === "newMovies" ? "New Movies" : "New Episodes";
+          if (items.length === 0) return null;
+          if (viewMode === "list") return renderList(id, title, null, items);
+          return (
+            <TrendingCarousel
+              key={id}
+              items={items}
+              title={title}
               onSelect={onSelect}
               ratingsMap={enrichedRatingsMap}
             />
