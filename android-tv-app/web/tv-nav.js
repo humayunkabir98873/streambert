@@ -88,16 +88,27 @@ function moveWithinContent(from, dir) {
   return next && next !== from ? next : null;
 }
 
-// Up/Down within the content shouldn't jump into the sidebar: the nav's
-// scoring prefers its nearby buttons over the next row of a wide carousel,
+// A content target at least a quarter of `from`'s height further that way.
+// The nav counts any element whose centre is a pixel lower as "below", so in a
+// grid the scaled-up focused card's neighbour would otherwise qualify.
+function isVerticalMove(from, to, dir) {
+  if (!to || to === from || inSidebar(to)) return false;
+  const a = from.getBoundingClientRect();
+  const b = to.getBoundingClientRect();
+  const dy = b.top + b.height / 2 - (a.top + a.height / 2);
+  return (dir === "down" ? dy : -dy) > a.height / 4;
+}
+
+// Up/Down within the content shouldn't jump into the sidebar or sideways: the
+// nav's scoring prefers nearby buttons over the next row of a wide carousel,
 // and it only considers elements within ~80px of the viewport. Retry without
 // the sidebar, then after scrolling toward the pressed direction.
 function moveVertical(dir) {
   const from = getGamepadFocus();
   moveGamepadFocus(dir);
   const to = getGamepadFocus();
-  if (!from || inSidebar(from) || (to !== from && !inSidebar(to))) return;
-  if (moveWithinContent(from, dir)) return;
+  if (!from || inSidebar(from) || isVerticalMove(from, to, dir)) return;
+  if (isVerticalMove(from, moveWithinContent(from, dir), dir)) return;
   const scroller = scrollParent(from);
   if (!scroller) {
     setGamepadFocus(to);
@@ -115,10 +126,10 @@ function moveVertical(dir) {
   const before = scroller.scrollTop;
   scroller.scrollBy({ top: delta, behavior: "instant" });
   const next = scroller.scrollTop !== before && moveWithinContent(from, dir);
-  if (next) {
+  if (next && isVerticalMove(from, next, dir)) {
     setGamepadFocus(next);
   } else {
-    // Nothing further that way: undo the scroll, keep the sidebar move
+    // Nothing further that way: undo the scroll, keep the nav's own choice
     scroller.scrollTop = before;
     setGamepadFocus(to);
   }
