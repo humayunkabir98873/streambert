@@ -1,12 +1,18 @@
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import MediaCard from "../components/MediaCard";
 import TrendingCarousel from "../components/TrendingCarousel";
+import BrowseRow from "../components/BrowseRow";
+import Billboard from "../components/Billboard";
 import { PlayIcon, StarIcon } from "../components/Icons";
 import { imgUrl, tmdbFetch } from "../utils/api";
 import { useRatings, getRatingForItem } from "../utils/useRatings";
 import { isRestricted } from "../utils/ageRating";
 import { storage } from "../utils/storage";
-import { loadHomeLayout, loadHomeViewMode } from "../utils/homeLayout";
+import {
+  HOME_ROWS,
+  loadHomeLayout,
+  loadHomeViewMode,
+} from "../utils/homeLayout";
 
 /**
  * Extract up to `count` unique, recently watched items from the user's
@@ -69,6 +75,16 @@ export default function HomePage({
   const { order: rowOrder, visible: rowVisible } = layout;
 
   const [viewMode] = useState(() => loadHomeViewMode());
+
+  // Rows view: the billboard follows the focused tile, after a short pause so
+  // scrolling through a row doesn't flash every backdrop
+  const [featured, setFeatured] = useState(null);
+  const featureTimer = useRef(null);
+  const featureItem = useCallback((item) => {
+    clearTimeout(featureTimer.current);
+    featureTimer.current = setTimeout(() => setFeatured(item), 180);
+  }, []);
+  useEffect(() => () => clearTimeout(featureTimer.current), []);
 
   // All items for batch ratings fetch
   const allItems = useMemo(
@@ -272,8 +288,23 @@ export default function HomePage({
     [trendingTV],
   );
 
+  const rowsView = viewMode === "rows";
+  const rowItems = {
+    continue: inProgress,
+    newMovies: newMovieItems,
+    newEpisodes: newEpisodeItems,
+    recommended: filteredRecommendedItems,
+    trendingMovies: trendingMovieItems,
+    trendingTV: trendingTVItems,
+    topRated: topRatedItems,
+  };
+  const progressKey = (item) =>
+    item.media_type === "movie"
+      ? `movie_${item.id}`
+      : `tv_${item.id}_s${item.season}e${item.episode}`;
+
   return (
-    <div className="fade-in">
+    <div className={`fade-in${rowsView ? " browse-home" : ""}`}>
       {/* ── Offline ── */}
       {offline && (
         <div
@@ -311,8 +342,16 @@ export default function HomePage({
         </div>
       )}
 
+      {/* ── Billboard (rows view) ── */}
+      {rowsView && !loading && hero && (
+        <Billboard
+          item={featured || { ...hero, media_type: "movie" }}
+          onSelect={onSelect}
+        />
+      )}
+
       {/* ── Hero (always first) ── */}
-      {!loading && hero && (
+      {!rowsView && !loading && hero && (
         <div className="hero">
           <div
             className="hero-bg"
@@ -352,6 +391,38 @@ export default function HomePage({
       {/* ── Rows in user-configured order ── */}
       {rowOrder.map((id) => {
         if (!rowVisible[id]) return null;
+
+        if (rowsView) {
+          const isContinue = id === "continue";
+          return (
+            <BrowseRow
+              key={id}
+              title={HOME_ROWS.find((r) => r.id === id)?.label}
+              items={rowItems[id]}
+              apiKey={apiKey}
+              onSelect={onSelect}
+              onFeature={featureItem}
+              progressFor={
+                isContinue ? (item) => progress[progressKey(item)] : undefined
+              }
+              subtitleFor={
+                isContinue
+                  ? (item) =>
+                      item.media_type === "tv" && item.season != null
+                        ? `S${item.season}E${item.episode}`
+                        : null
+                  : undefined
+              }
+              restrictedFor={(item) =>
+                isContinue
+                  ? itemRestricted(item)
+                  : enrichedRatingsMap[
+                      `${item.media_type === "tv" ? "tv" : "movie"}_${item.id}`
+                    ]?.restricted
+              }
+            />
+          );
+        }
 
         if (id === "continue") {
           if (inProgress.length === 0) return null;

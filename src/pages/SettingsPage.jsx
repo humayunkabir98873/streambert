@@ -827,6 +827,11 @@ function HomeLayoutSection() {
               label: "⊞ Grid",
               desc: "Compact grid of all items",
             },
+            {
+              value: "rows",
+              label: "Rows",
+              desc: "Featured banner over scrolling rows",
+            },
           ].map(({ value, label, desc }) => (
             <button
               key={value}

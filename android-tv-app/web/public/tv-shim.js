@@ -8,6 +8,13 @@
 // no-op so new upstream APIs don't crash the UI.
 (function () {
   var A = window.AndroidTV || null;
+
+  // TV defaults to the Netflix-style rows home view (still changeable in
+  // Settings); storage.js keeps values JSON-encoded under "streambert_"
+  try {
+    if (localStorage.getItem("streambert_homeViewMode") === null)
+      localStorage.setItem("streambert_homeViewMode", JSON.stringify("rows"));
+  } catch (e) {}
   var ok = function (v) {
     return Promise.resolve(v);
   };

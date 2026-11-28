@@ -135,6 +135,33 @@ function moveVertical(dir) {
   }
 }
 
+// After a page change nothing is focused, and the nav's own first pick is the
+// top-left element: the sidebar logo. Start in the page content instead
+// (e.g. the Play button), unless a modal is open (the nav scopes to it).
+function focusFirstInContent() {
+  const modalOpen = [...document.querySelectorAll('[class*="overlay"]')].some(
+    (el) => {
+      if (getComputedStyle(el).position !== "fixed") return false;
+      const r = el.getBoundingClientRect();
+      return r.width >= innerWidth * 0.6 && r.height >= innerHeight * 0.6;
+    },
+  );
+  const main = document.querySelector(".main");
+  if (modalOpen || !main) return false;
+  const first = [
+    ...main.querySelectorAll(
+      'button:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])',
+    ),
+  ].find((el) => {
+    if (el.closest("[data-gamepad-ignore]")) return false;
+    if (getComputedStyle(el).visibility === "hidden") return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.bottom > 0 && r.top < innerHeight;
+  });
+  if (first) setGamepadFocus(first);
+  return !!first;
+}
+
 function activate(el) {
   if (isTextField(el)) {
     el.focus();
@@ -154,6 +181,7 @@ window.addEventListener(
       e.preventDefault();
       e.stopPropagation();
       ignoreTinyTargets();
+      if (!getGamepadFocus() && focusFirstInContent()) return;
       if (dir === "up" || dir === "down") moveVertical(dir);
       else moveGamepadFocus(dir);
       const focused = getGamepadFocus();
@@ -175,7 +203,7 @@ window.addEventListener(
 window.__tvOk = () => {
   const el = getGamepadFocus();
   if (el) activate(el);
-  else ensureInitialFocus();
+  else if (!focusFirstInContent()) ensureInitialFocus();
 };
 
 // Returns true if something handled the press, false when there was nothing

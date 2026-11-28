@@ -14,3 +14,149 @@ tv-webview:focus {
 ::-webkit-scrollbar {
     display: none;
 }
+
+/* White focus ring, like Netflix on TV; red disappears on the red buttons */
+html.tv .gamepad-focused {
+    outline-color: #fff !important;
+}
+
+html.tv .browse-tile.gamepad-focused {
+    outline-offset: 0;
+    outline-width: 3px !important;
+    border-radius: 6px;
+}
+
+/* ── Movie / series pages: full-bleed backdrop, info on the left ───────── */
+html.tv .detail-hero {
+    min-height: 86vh;
+    display: flex;
+    align-items: flex-end;
+    background: var(--bg);
+}
+
+html.tv .detail-bg {
+    background-position: center 15%;
+}
+
+html.tv .detail-bg::after {
+    background: none;
+}
+
+html.tv .detail-gradient {
+    background:
+        linear-gradient(
+            90deg,
+            var(--bg) 0%,
+            color-mix(in srgb, var(--bg) 92%, transparent) 28%,
+            color-mix(in srgb, var(--bg) 55%, transparent) 55%,
+            transparent 80%
+        ),
+        linear-gradient(to top, var(--bg) 0%, transparent 40%);
+}
+
+html.tv .detail-poster {
+    display: none;
+}
+
+html.tv .detail-content {
+    width: 100%;
+    padding: 48px 48px 36px;
+}
+
+html.tv .detail-info {
+    max-width: 58%;
+}
+
+html.tv .detail-title {
+    font-size: clamp(44px, 6vw, 72px);
+    line-height: 0.95;
+    margin-bottom: 12px;
+}
+
+html.tv .detail-meta {
+    font-size: 15px;
+    color: var(--text);
+    margin-bottom: 14px;
+}
+
+html.tv .detail-overview {
+    font-size: 15px;
+    line-height: 1.55;
+    margin-bottom: 20px;
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+html.tv .genre-tag {
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--text2);
+}
+
+html.tv .genre-tag + .genre-tag::before {
+    content: "·";
+    margin-right: 6px;
+}
+
+/* Netflix buttons: white Play, translucent grey for everything else */
+html.tv .detail-actions .btn {
+    border: none;
+    border-radius: 4px;
+    background: color-mix(in srgb, #6d6d6e 70%, transparent);
+    color: #fff;
+}
+
+html.tv .detail-actions .btn-primary {
+    background: #fff;
+    color: #000;
+}
+
+/* ── Episodes: a single list with wide thumbnails ───────────────────────── */
+html.tv .season-btn {
+    border-radius: 4px;
+}
+
+html.tv .season-btn.active {
+    background: #fff;
+    border-color: #fff;
+    color: #000;
+}
+
+html.tv .episodes-grid {
+    grid-template-columns: 1fr;
+    gap: 0;
+}
+
+html.tv .episode-card {
+    gap: 20px;
+    align-items: center;
+    padding: 16px 14px;
+    border: none;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+    background: transparent;
+}
+
+html.tv .episode-card.gamepad-focused,
+html.tv .episode-card.playing {
+    background: var(--surface3);
+    border-radius: 6px;
+}
+
+html.tv .episode-thumb {
+    width: 220px;
+    border-radius: 4px;
+}
+
+html.tv .episode-name {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+html.tv .episode-desc {
+    font-size: 13px;
+    color: var(--text2);
+}

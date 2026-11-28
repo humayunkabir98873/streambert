@@ -4057,3 +4057,240 @@ html[data-win-titlebar][data-maximized] .main {
 .episode-check-item:hover {
     color: var(--text) !important;
 }
+
+/* ── Home: rows view (pinned billboard over sideways rows) ──────────────── */
+.browse-home {
+    --billboard-h: 56vh;
+    padding-bottom: 48px;
+}
+
+.billboard {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    height: var(--billboard-h);
+    min-height: 300px;
+    overflow: hidden;
+    background: var(--bg);
+}
+
+.billboard__art {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center 25%;
+    animation: billboard-in 0.45s ease;
+}
+
+@keyframes billboard-in {
+    from {
+        opacity: 0;
+    }
+}
+
+.billboard__shade {
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(
+            90deg,
+            var(--bg) 0%,
+            color-mix(in srgb, var(--bg) 85%, transparent) 30%,
+            color-mix(in srgb, var(--bg) 20%, transparent) 65%,
+            transparent 85%
+        ),
+        linear-gradient(to top, var(--bg) 0%, transparent 35%);
+}
+
+.billboard__content {
+    position: absolute;
+    left: 48px;
+    bottom: 24px;
+    width: min(46%, 620px);
+}
+
+.billboard__type {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--red);
+    margin-bottom: 8px;
+}
+
+.billboard__title {
+    font-family: var(--font-display);
+    font-size: clamp(36px, 5vw, 64px);
+    font-weight: 400;
+    line-height: 0.95;
+    letter-spacing: 1px;
+    margin: 0 0 10px;
+}
+
+.billboard__meta {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    font-size: 13px;
+    color: var(--text2);
+    margin-bottom: 10px;
+}
+
+.billboard__rating {
+    color: #f5c518;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 600;
+}
+
+.billboard__rating svg {
+    width: 13px;
+    height: 13px;
+}
+
+.billboard__overview {
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--text2);
+    margin: 0 0 16px;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.billboard__actions {
+    display: flex;
+    gap: 10px;
+    transition: opacity 0.2s;
+}
+
+.billboard__actions--hidden {
+    opacity: 0;
+    visibility: hidden;
+}
+
+.billboard__play {
+    background: #fff;
+    color: #000;
+}
+
+.billboard__play:hover {
+    background: color-mix(in srgb, #fff 80%, transparent);
+}
+
+.billboard__info {
+    background: color-mix(in srgb, #6d6d6e 70%, transparent);
+    color: #fff;
+}
+
+.billboard__info:hover {
+    background: color-mix(in srgb, #6d6d6e 50%, transparent);
+}
+
+.browse-row {
+    position: relative;
+    margin-top: 14px;
+    scroll-margin-top: var(--billboard-h);
+}
+
+.browse-row__title {
+    font-size: 17px;
+    font-weight: 700;
+    margin: 0 0 2px 48px;
+}
+
+.browse-row__track {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 10px 48px;
+    scroll-padding: 0 48px;
+    scrollbar-width: none;
+}
+
+.browse-row__track::-webkit-scrollbar {
+    display: none;
+}
+
+.browse-tile {
+    position: relative;
+    flex: 0 0 auto;
+    width: 200px;
+    aspect-ratio: 16 / 9;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--surface3);
+    color: var(--text);
+    font-family: var(--font-body);
+    text-align: left;
+    cursor: pointer;
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
+    /* Keep focused tiles out from under the pinned billboard */
+    scroll-margin-top: calc(var(--billboard-h) + 40px);
+    scroll-margin-bottom: 24px;
+}
+
+.browse-tile:hover,
+.browse-tile:focus-visible,
+.browse-tile.gamepad-focused {
+    transform: scale(1.08);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+    z-index: 1;
+}
+
+.browse-tile__art {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.browse-tile--restricted .browse-tile__art {
+    filter: blur(8px) brightness(0.5);
+}
+
+.browse-tile__label {
+    position: absolute;
+    inset: auto 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 18px 10px 9px;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.85), transparent);
+}
+
+.browse-tile__title {
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.browse-tile__sub {
+    font-size: 11px;
+    color: var(--text2);
+}
+
+.browse-tile__progress {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 4px;
+    height: 3px;
+    border-radius: 2px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.3);
+}
+
+.browse-tile__progress > div {
+    height: 100%;
+    background: var(--red);
+}
